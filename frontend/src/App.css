@@ -1497,3 +1497,71 @@ html:has(.app.dark)::-webkit-scrollbar-thumb:hover {
 .app.dark .step-summary {
   color: #999;
 }
+
+/* Condition Group Editor */
+.condition-group-editor {
+  margin: 4px 0;
+}
+
+.condition-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-expand {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 2px 4px;
+  color: inherit;
+}
+
+.condition-group-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.condition-count {
+  font-size: 0.75rem;
+  background: #e4e4e7;
+  border-radius: 10px;
+  padding: 1px 7px;
+  color: #555;
+}
+
+.select-logic {
+  font-size: 0.8rem;
+  padding: 2px 6px;
+}
+
+.condition-group-body {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 2px solid #e4e4e7;
+}
+
+.sub-condition-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-add-condition {
+  align-self: flex-start;
+  font-size: 0.8rem;
+}
+
+.app.dark .condition-count {
+  background: #3f3f46;
+  color: #aaa;
+}
+
+.app.dark .condition-group-body {
+  border-left-color: #3f3f46;
+}

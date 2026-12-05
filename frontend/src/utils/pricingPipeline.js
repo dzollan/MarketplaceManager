@@ -3,12 +3,16 @@
  *
  * A pipeline is an ordered list of steps. Each step is either:
  *   - { type: 'baseline', percent, shippingCost }
- *   - { type: 'rule', condition: { field, operator, value }, action: { type, value } }
+ *   - { type: 'rule', condition: <ConditionGroup>, action: { type, value } }
  *
  * Steps are applied sequentially; each step operates on the price produced
  * by the previous step.
  *
- * Rule fields:
+ * ConditionGroup (boolean logic within a rule's condition):
+ *   - { logic: 'AND'|'OR', conditions: [subCondition, ...] }
+ *   - Legacy flat format still supported: { field, operator, value }
+ *
+ * Sub-condition fields:
  *   - numeric (qty, avgDailySold): operators gte / lte / gt / lt / eq
  *   - text (set, rarity, condition): operator "isOneOf" — value is a
  *     comma-separated list; the rule matches if the item's value is in the list.
@@ -54,14 +58,17 @@ export function makeRule() {
   return {
     id: `rule-${Date.now()}-${ruleCounter}`,
     type: 'rule',
-    condition: { field: 'quantity', operator: 'gte', value: 3 },
+    condition: {
+      logic: 'AND',
+      conditions: [{ field: 'quantity', operator: 'gte', value: 3 }],
+    },
     action: { type: 'percent', value: 10 },
   }
 }
 
 function getField(item, fieldId) {
   const field = CONDITION_FIELDS.find((f) => f.id === fieldId)
-  if (!field) return field?.kind === 'text' ? '' : 0
+  if (!field) return 0
   const raw = item[field.column]
   if (raw === undefined || raw === null) return field.kind === 'text' ? '' : 0
   if (field.kind === 'text') return String(raw).trim()
@@ -77,7 +84,7 @@ function parseDateValue(raw) {
   return Number.isNaN(t) ? NaN : t
 }
 
-export function conditionMet(item, condition) {
+function evaluateSingleCondition(item, condition) {
   const field = CONDITION_FIELDS.find((f) => f.id === condition.field)
   if (!field) return false
 
@@ -114,6 +121,23 @@ export function conditionMet(item, condition) {
   }
 }
 
+export function conditionMet(item, condition) {
+  // Group format: { logic: 'AND'|'OR', conditions: [...] }
+  if (condition.logic && Array.isArray(condition.conditions)) {
+    const subs = condition.conditions.filter(
+      (c) => c && c.field && String(c.value ?? '').trim() !== ''
+    )
+    if (subs.length === 0) return false
+    if (condition.logic === 'OR') {
+      return subs.some((c) => evaluateSingleCondition(item, c))
+    }
+    return subs.every((c) => evaluateSingleCondition(item, c))
+  }
+
+  // Legacy flat format: { field, operator, value }
+  return evaluateSingleCondition(item, condition)
+}
+
 /**
  * Split the combined TCGplayer "Condition" column into a pure condition
  * (e.g. "Near Mint") and an edition (e.g. "1st Edition", "Unlimited",
@@ -132,8 +156,7 @@ export function splitCondition(raw) {
   return { condition, edition }
 }
 
-/** Human-readable summary of a rule condition, e.g. "Rarity is one of: Secret Rare, Gold Rare". */
-export function describeCondition(condition) {
+function describeSingleCondition(condition) {
   const field = CONDITION_FIELDS.find((f) => f.id === condition.field)
   if (!field) return ''
   if (field.kind === 'text') {
@@ -147,14 +170,34 @@ export function describeCondition(condition) {
   return `${field.label} ${op?.label ?? ''} ${condition.value}`
 }
 
+/** Human-readable summary of a rule condition, e.g. "Rarity is one of: Secret Rare, Gold Rare". */
+export function describeCondition(condition) {
+  // Group format
+  if (condition.logic && Array.isArray(condition.conditions)) {
+    const parts = condition.conditions
+      .filter((c) => c && c.field)
+      .map((c) => describeSingleCondition(c))
+      .filter(Boolean)
+    if (parts.length === 0) return '…'
+    const joiner = condition.logic === 'OR' ? ' OR ' : ' AND '
+    return parts.join(joiner)
+  }
+
+  // Legacy flat format
+  return describeSingleCondition(condition)
+}
+
 function applyAction(price, action) {
   const value = parseFloat(action.value) || 0
+  let result
   switch (action.type) {
-    case 'percent': return price * (1 + value / 100)
-    case 'amount': return price + value
-    case 'set': return value
-    default: return price
+    case 'percent': result = price * (1 + value / 100); break
+    case 'amount': result = price + value; break
+    case 'set': result = value; break
+    default: result = price
   }
+  // Ensure price never goes below zero
+  return Math.max(0, result)
 }
 
 function applyStep(item, step) {
@@ -163,7 +206,7 @@ function applyStep(item, step) {
     const lowWithShip = parseFloat(item['TCG Low Price With Shipping']) || 0
     const shipOption = lowWithShip > 0 ? lowWithShip - (step.shippingCost || 0) : 0
     let price = Math.max(marketPrice, shipOption) * ((step.percent || 100) / 100)
-    price = Math.round(price * 100) / 100
+    price = Math.max(0, Math.round(price * 100) / 100)
     return { ...item, 'TCG Marketplace Price': price.toFixed(2) }
   }
 

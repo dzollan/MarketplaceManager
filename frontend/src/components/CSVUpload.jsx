@@ -27,9 +27,7 @@ export default function CSVUpload({ onUpload, disabled, ignoreZeroQty, onIgnoreZ
     <div className="card">
       <h2>📂 Upload Inventory CSV</h2>
       <p className="card-desc">
-        Upload your TCG Player pricing export (.csv) — the original export or the
-        enhanced version from the CardSalesData pipeline (adds <em>Avg Daily Sold</em>,
-        Release Date, Product Id &amp; URL).
+        Upload your TCG Player pricing export (.csv).
       </p>
       {uploadError && <div className="error-banner">{uploadError}</div>}
       <input

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import {
   flexRender,
   getCoreRowModel,
@@ -271,7 +271,7 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
     }
   }, [filterMenu, closeFilterMenu])
 
-  const columns = [
+  const columns = useMemo(() => [
     {
       id: 'ProductLine',
       header: 'Product Line',
@@ -436,7 +436,7 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
         return <span className={className}>{sign}{diff.toFixed(1)}%</span>
       },
     },
-  ]
+  ], [editingCell, onPriceEdit, darkMode])
 
   const table = useReactTable({
     data: inventory,

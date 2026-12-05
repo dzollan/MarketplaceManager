@@ -57,29 +57,149 @@ function BaselineStep({ baseline, setBaseline, inventory }) {
   )
 }
 
-function RuleStep({ rule, setRule, remove, moveUp, moveDown, canMoveUp, canMoveDown, inventory }) {
-  const matches = countMatches(inventory, rule)
-  const field = CONDITION_FIELDS.find((f) => f.id === rule.condition.field)
+function SubConditionEditor({ sub, index, onChange, onRemove, canRemove }) {
+  const field = CONDITION_FIELDS.find((f) => f.id === sub.field)
   const isText = field?.kind === 'text'
   const isDate = field?.kind === 'date'
   const operators = isText ? TEXT_OPERATORS : isDate ? DATE_OPERATORS : NUMERIC_OPERATORS
-  const action = ACTION_TYPES.find((a) => a.id === rule.action.type)
 
   const handleFieldChange = (fieldId) => {
     const nextField = CONDITION_FIELDS.find((f) => f.id === fieldId)
-    const condition = { ...rule.condition, field: fieldId }
+    const updated = { ...sub, field: fieldId }
     if (nextField.kind === 'text') {
-      condition.operator = 'isOneOf'
-      condition.value = ''
+      updated.operator = 'isOneOf'
+      updated.value = ''
     } else if (nextField.kind === 'date') {
-      condition.operator = 'before'
-      condition.value = ''
-    } else if (condition.operator === 'isOneOf' || condition.operator === 'before' || condition.operator === 'after') {
-      condition.operator = 'gte'
-      condition.value = 3
+      updated.operator = 'before'
+      updated.value = ''
+    } else if (sub.operator === 'isOneOf' || sub.operator === 'before' || sub.operator === 'after') {
+      updated.operator = 'gte'
+      updated.value = 3
     }
-    setRule({ ...rule, condition })
+    onChange(index, updated)
   }
+
+  return (
+    <div className="sub-condition-row">
+      <select
+        value={sub.field}
+        onChange={(e) => handleFieldChange(e.target.value)}
+        className="select"
+      >
+        {CONDITION_FIELDS.map((f) => (
+          <option key={f.id} value={f.id}>{f.label}</option>
+        ))}
+      </select>
+      <select
+        value={sub.operator}
+        onChange={(e) => onChange(index, { ...sub, operator: e.target.value })}
+        className="select"
+      >
+        {operators.map((o) => (
+          <option key={o.id} value={o.id}>{o.label}</option>
+        ))}
+      </select>
+      {isText ? (
+        <input
+          type="text"
+          placeholder="Comma-separated values…"
+          value={sub.value}
+          onChange={(e) => onChange(index, { ...sub, value: e.target.value })}
+          className="input-small input-wide"
+        />
+      ) : isDate ? (
+        <input
+          type="date"
+          value={sub.value}
+          onChange={(e) => onChange(index, { ...sub, value: e.target.value })}
+          className="input-small"
+        />
+      ) : (
+        <input
+          type="number"
+          step="any"
+          value={sub.value}
+          onChange={(e) => onChange(index, { ...sub, value: e.target.value })}
+          className="input-small"
+        />
+      )}
+      {canRemove && (
+        <button className="btn-icon btn-danger" onClick={() => onRemove(index)} title="Remove condition">✕</button>
+      )}
+    </div>
+  )
+}
+
+function ConditionGroupEditor({ condition, onChange }) {
+  const [expanded, setExpanded] = useState(false)
+
+  // Normalize: ensure we always have a group format
+  const isGroup = condition.logic && Array.isArray(condition.conditions)
+  const logic = isGroup ? condition.logic : 'AND'
+  const conditions = isGroup ? condition.conditions : [{ field: condition.field, operator: condition.operator, value: condition.value }]
+
+  const setLogic = (newLogic) => {
+    onChange({ logic: newLogic, conditions })
+  }
+
+  const addCondition = () => {
+    onChange({ logic, conditions: [...conditions, { field: 'quantity', operator: 'gte', value: 3 }] })
+    if (!expanded) setExpanded(true)
+  }
+
+  const updateCondition = (index, updated) => {
+    const next = [...conditions]
+    next[index] = updated
+    onChange({ logic, conditions: next })
+  }
+
+  const removeCondition = (index) => {
+    const next = conditions.filter((_, i) => i !== index)
+    onChange({ logic, conditions: next.length > 0 ? next : [{ field: 'quantity', operator: 'gte', value: 3 }] })
+  }
+
+  return (
+    <div className="condition-group-editor">
+      <div className="condition-group-header">
+        <button className="btn-expand" onClick={() => setExpanded(!expanded)} title={expanded ? 'Collapse' : 'Expand'}>
+          {expanded ? '▼' : '▶'}
+        </button>
+        <span className="condition-group-label">Conditions</span>
+        <span className="condition-count">{conditions.length}</span>
+        <select
+          value={logic}
+          onChange={(e) => setLogic(e.target.value)}
+          className="select select-logic"
+          title="Combine conditions with"
+        >
+          <option value="AND">AND (all must match)</option>
+          <option value="OR">OR (any must match)</option>
+        </select>
+      </div>
+      {expanded && (
+        <div className="condition-group-body">
+          {conditions.map((sub, i) => (
+            <SubConditionEditor
+              key={i}
+              sub={sub}
+              index={i}
+              onChange={updateCondition}
+              onRemove={removeCondition}
+              canRemove={conditions.length > 1}
+            />
+          ))}
+          <button className="btn btn-sm btn-add-condition" onClick={addCondition}>
+            + Add Condition
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RuleStep({ rule, setRule, remove, moveUp, moveDown, canMoveUp, canMoveDown, inventory }) {
+  const matches = countMatches(inventory, rule)
+  const action = ACTION_TYPES.find((a) => a.id === rule.action.type)
 
   return (
     <div className="pipeline-step step-rule">
@@ -97,61 +217,10 @@ function RuleStep({ rule, setRule, remove, moveUp, moveDown, canMoveUp, canMoveD
         {rule.action.type === 'percent' && '%'}
       </div>
       <div className="step-settings">
-        <div className="form-row">
-          <label>
-            If
-            <select
-              value={rule.condition.field}
-              onChange={(e) => handleFieldChange(e.target.value)}
-              className="select"
-            >
-              {CONDITION_FIELDS.map((f) => (
-                <option key={f.id} value={f.id}>{f.label}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <select
-              value={rule.condition.operator}
-              onChange={(e) => setRule({ ...rule, condition: { ...rule.condition, operator: e.target.value } })}
-              className="select"
-            >
-              {operators.map((o) => (
-                <option key={o.id} value={o.id}>{o.label}</option>
-              ))}
-            </select>
-          </label>
-          {isText ? (
-            <label>
-              <input
-                type="text"
-                placeholder="Comma-separated values…"
-                value={rule.condition.value}
-                onChange={(e) => setRule({ ...rule, condition: { ...rule.condition, value: e.target.value } })}
-                className="input-small input-wide"
-              />
-            </label>
-          ) : isDate ? (
-            <label>
-              <input
-                type="date"
-                value={rule.condition.value}
-                onChange={(e) => setRule({ ...rule, condition: { ...rule.condition, value: e.target.value } })}
-                className="input-small"
-              />
-            </label>
-          ) : (
-            <label>
-              <input
-                type="number"
-                step="any"
-                value={rule.condition.value}
-                onChange={(e) => setRule({ ...rule, condition: { ...rule.condition, value: e.target.value } })}
-                className="input-small"
-              />
-            </label>
-          )}
-        </div>
+        <ConditionGroupEditor
+          condition={rule.condition}
+          onChange={(newCondition) => setRule({ ...rule, condition: newCondition })}
+        />
         <div className="form-row">
           <label>
             Then
