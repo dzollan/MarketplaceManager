@@ -26,6 +26,11 @@ function BaselineStep({ baseline, setBaseline, inventory }) {
       </div>
       <div className="step-summary">
         {baseline.percent}% of max(market, low+ship − ${baseline.shippingCost.toFixed(2)})
+        {(baseline.minPrice || baseline.maxPrice) && (
+          <span className="guardrail-hint">
+            {' '}· Range: ${baseline.minPrice || '0'} – ${baseline.maxPrice || '∞'}
+          </span>
+        )}
       </div>
       {editing && (
         <div className="step-settings">
@@ -48,6 +53,30 @@ function BaselineStep({ baseline, setBaseline, inventory }) {
               step="0.01"
               value={baseline.shippingCost}
               onChange={(e) => setBaseline({ ...baseline, shippingCost: Number(e.target.value) })}
+              className="input-small"
+            />
+          </label>
+          <label>
+            Min price ($)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="No limit"
+              value={baseline.minPrice ?? ''}
+              onChange={(e) => setBaseline({ ...baseline, minPrice: e.target.value })}
+              className="input-small"
+            />
+          </label>
+          <label>
+            Max price ($)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="No limit"
+              value={baseline.maxPrice ?? ''}
+              onChange={(e) => setBaseline({ ...baseline, maxPrice: e.target.value })}
               className="input-small"
             />
           </label>
@@ -215,6 +244,11 @@ function RuleStep({ rule, setRule, remove, moveUp, moveDown, canMoveUp, canMoveD
       <div className="step-summary">
         → {action?.label}: {rule.action.type === 'amount' ? `$${rule.action.value}` : rule.action.value}
         {rule.action.type === 'percent' && '%'}
+        {(rule.minPrice || rule.maxPrice) && (
+          <span className="guardrail-hint">
+            {' '}· Range: ${rule.minPrice || '0'} – ${rule.maxPrice || '∞'}
+          </span>
+        )}
       </div>
       <div className="step-settings">
         <ConditionGroupEditor
@@ -240,6 +274,32 @@ function RuleStep({ rule, setRule, remove, moveUp, moveDown, canMoveUp, canMoveD
               step="any"
               value={rule.action.value}
               onChange={(e) => setRule({ ...rule, action: { ...rule.action, value: e.target.value } })}
+              className="input-small"
+            />
+          </label>
+        </div>
+        <div className="form-row">
+          <label>
+            Min price ($)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="No limit"
+              value={rule.minPrice ?? ''}
+              onChange={(e) => setRule({ ...rule, minPrice: e.target.value })}
+              className="input-small"
+            />
+          </label>
+          <label>
+            Max price ($)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="No limit"
+              value={rule.maxPrice ?? ''}
+              onChange={(e) => setRule({ ...rule, maxPrice: e.target.value })}
               className="input-small"
             />
           </label>

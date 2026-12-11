@@ -1771,3 +1771,13 @@ html:has(.app.dark)::-webkit-scrollbar-thumb:hover {
 .app.dark .stat-row.highlight {
   border-top-color: #3f3f46;
 }
+
+/* Price guardrail hints */
+.guardrail-hint {
+  color: #4361ee;
+  font-weight: 500;
+}
+
+.app.dark .guardrail-hint {
+  color: #8b9cf7;
+}

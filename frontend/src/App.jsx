@@ -14,7 +14,7 @@ function App() {
   const [inventory, setInventory] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [baseline, setBaseline] = useState({ type: 'baseline', percent: 105, shippingCost: 0.70 })
+  const [baseline, setBaseline] = useState({ type: 'baseline', percent: 105, shippingCost: 0.70, minPrice: '', maxPrice: '' })
   const [rules, setRules] = useState([])
   const historyRef = useRef({ past: [], future: [] })
   const [canUndo, setCanUndo] = useState(false)

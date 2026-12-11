@@ -7,6 +7,8 @@ import {
   countMatches,
   makeRule,
   CONDITION_FIELDS,
+  abbreviateCondition,
+  clampPrice,
 } from '../utils/pricingPipeline'
 
 describe('conditionMet', () => {
@@ -111,6 +113,92 @@ describe('splitCondition', () => {
     expect(splitCondition('Near Mint 1st Edition')).toEqual({ condition: 'Near Mint', edition: '1st Edition' })
     expect(splitCondition('Light Played Foil')).toEqual({ condition: 'Light Played', edition: 'Foil' })
     expect(splitCondition('Played Unlimited')).toEqual({ condition: 'Played', edition: 'Unlimited' })
+  })
+
+  describe('abbreviateCondition', () => {
+    it('abbreviates lightly and moderately played conditions', () => {
+      expect(abbreviateCondition('Lightly Played')).toBe('LP')
+      expect(abbreviateCondition('Lightly Played Holo')).toBe('LP Holo')
+      expect(abbreviateCondition('Moderately Played')).toBe('MP')
+      expect(abbreviateCondition('Moderately Played Foil')).toBe('MP Foil')
+    })
+  })
+
+  describe('clampPrice', () => {
+    it('returns price unchanged when no limits are set', () => {
+      expect(clampPrice(10, null, null)).toBe(10)
+      expect(clampPrice(10, undefined, undefined)).toBe(10)
+      expect(clampPrice(10, '', '')).toBe(10)
+    })
+
+    it('enforces minimum price', () => {
+      expect(clampPrice(0.5, 1, null)).toBe(1)
+      expect(clampPrice(5, 1, null)).toBe(5)
+    })
+
+    it('enforces maximum price', () => {
+      expect(clampPrice(500, null, 100)).toBe(100)
+      expect(clampPrice(50, null, 100)).toBe(50)
+    })
+
+    it('enforces both minimum and maximum', () => {
+      expect(clampPrice(0.01, 1, 100)).toBe(1)
+      expect(clampPrice(1000, 1, 100)).toBe(100)
+      expect(clampPrice(50, 1, 100)).toBe(50)
+    })
+
+    it('ignores invalid or non-positive limits', () => {
+      expect(clampPrice(10, 0, 0)).toBe(10)
+      expect(clampPrice(10, -5, -1)).toBe(10)
+      expect(clampPrice(10, 'abc', 'xyz')).toBe(10)
+    })
+  })
+
+  describe('applyPipeline - price guardrails', () => {
+    const baseItem = {
+      'TCG Market Price': '10.00',
+      'TCG Low Price With Shipping': '12.00',
+      'Total Quantity': '5',
+    }
+
+    it('enforces minimum price in baseline step', () => {
+      const item = { 'TCG Market Price': '0.50', 'TCG Low Price With Shipping': '0' }
+      const steps = [{ type: 'baseline', percent: 100, shippingCost: 0, minPrice: 1, maxPrice: '' }]
+      const result = applyPipeline([item], steps)
+      expect(result[0]['TCG Marketplace Price']).toBe('1.00')
+    })
+
+    it('enforces maximum price in baseline step', () => {
+      const item = { 'TCG Market Price': '500.00', 'TCG Low Price With Shipping': '0' }
+      const steps = [{ type: 'baseline', percent: 100, shippingCost: 0, minPrice: '', maxPrice: 100 }]
+      const result = applyPipeline([item], steps)
+      expect(result[0]['TCG Marketplace Price']).toBe('100.00')
+    })
+
+    it('enforces guardrails in rule steps', () => {
+      const item = { ...baseItem, 'TCG Marketplace Price': '10.00' }
+      const steps = [{
+        type: 'rule',
+        condition: { field: 'quantity', operator: 'gte', value: 3 },
+        action: { type: 'percent', value: -95 },
+        minPrice: 2,
+        maxPrice: '',
+      }]
+      const result = applyPipeline([item], steps)
+      // 10 * 0.05 = 0.50, clamped up to 2.00
+      expect(result[0]['TCG Marketplace Price']).toBe('2.00')
+    })
+
+    it('leaves prices untouched when no guardrails are set', () => {
+      const item = { ...baseItem, 'TCG Marketplace Price': '10.00' }
+      const steps = [{
+        type: 'rule',
+        condition: { field: 'quantity', operator: 'gte', value: 3 },
+        action: { type: 'percent', value: 10 },
+      }]
+      const result = applyPipeline([item], steps)
+      expect(result[0]['TCG Marketplace Price']).toBe('11.00')
+    })
   })
 
   it('returns empty edition when none present', () => {

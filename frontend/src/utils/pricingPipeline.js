@@ -62,6 +62,8 @@ export const CONDITION_ABBREVIATIONS = {
   'Excellent': 'EX',
   'Good': 'GD',
   'Light Played': 'LP',
+  'Lightly Played': 'LP',
+  'Moderately Played': 'MP',
   'Played': 'P',
   'Poor': 'PR',
 }
@@ -224,6 +226,19 @@ export function describeCondition(condition) {
   return describeSingleCondition(condition)
 }
 
+/**
+ * Clamp a price to the configured guardrails.
+ * minPrice/maxPrice are optional; null/undefined/empty means "no limit".
+ */
+export function clampPrice(price, minPrice, maxPrice) {
+  let result = price
+  const min = parseFloat(minPrice)
+  const max = parseFloat(maxPrice)
+  if (Number.isFinite(min) && min > 0) result = Math.max(min, result)
+  if (Number.isFinite(max) && max > 0) result = Math.min(max, result)
+  return result
+}
+
 function applyAction(price, action) {
   const value = parseFloat(action.value) || 0
   let result
@@ -243,6 +258,7 @@ function applyStep(item, step) {
     const lowWithShip = parseFloat(item['TCG Low Price With Shipping']) || 0
     const shipOption = lowWithShip > 0 ? lowWithShip - (step.shippingCost || 0) : 0
     let price = Math.max(marketPrice, shipOption) * ((step.percent || 100) / 100)
+    price = clampPrice(price, step.minPrice, step.maxPrice)
     price = Math.max(0, Math.round(price * 100) / 100)
     return { ...item, 'TCG Marketplace Price': price.toFixed(2) }
   }
@@ -250,7 +266,9 @@ function applyStep(item, step) {
   if (step.type === 'rule') {
     if (!conditionMet(item, step.condition)) return item
     const price = parseFloat(item['TCG Marketplace Price']) || 0
-    const newPrice = Math.round(applyAction(price, step.action) * 100) / 100
+    let newPrice = applyAction(price, step.action)
+    newPrice = clampPrice(newPrice, step.minPrice, step.maxPrice)
+    newPrice = Math.round(newPrice * 100) / 100
     return { ...item, 'TCG Marketplace Price': newPrice.toFixed(2) }
   }
 
