@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import CSVUpload from './components/CSVUpload'
 import InventoryTable from './components/InventoryTable'
 import PipelinePanel from './components/PipelinePanel'
+import ConfigManager from './components/ConfigManager'
 import { exportCSV } from './utils/csvUtils'
 import { applyPipeline, splitCondition } from './utils/pricingPipeline'
 import './App.css'
@@ -124,6 +125,12 @@ function App() {
             disabled={loading}
             ignoreZeroQty={ignoreZeroQty}
             onIgnoreZeroQtyChange={setIgnoreZeroQty}
+          />
+          <ConfigManager
+            baseline={baseline}
+            setBaseline={setBaseline}
+            rules={rules}
+            setRules={setRules}
           />
           <PipelinePanel
             baseline={baseline}
