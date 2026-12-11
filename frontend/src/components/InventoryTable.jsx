@@ -278,14 +278,14 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
   const columns = useMemo(() => [
     {
       id: 'ProductLine',
-      header: 'Product Line',
+      header: 'Product',
       accessorFn: (row) => row['Product Line'],
       filterFn: makeColumnFilterFn('ProductLine'),
-      size: 140,
+      size: 100,
     },
     {
       id: 'ProductName',
-      header: 'Product Name',
+      header: 'Product',
       accessorFn: (row) => row['Product Name'],
       cell: (info) => {
         const row = info.row.original
@@ -297,7 +297,7 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
         )
       },
       enableColumnFilter: false,
-      size: 220,
+      size: 200,
     },
     {
       id: 'SetName',
@@ -307,13 +307,13 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
     },
     {
       id: 'Number',
-      header: 'Number',
+      header: 'No.',
       accessorFn: (row) => row['Number'],
       filterFn: makeColumnFilterFn('Number'),
     },
     {
       id: 'ReleaseDate',
-      header: 'Release Date',
+      header: 'Released',
       accessorFn: (row) => row['Release Date'] || '',
       filterFn: makeColumnFilterFn('ReleaseDate'),
       cell: (info) => info.getValue() || <span className="price-same">—</span>,
@@ -326,7 +326,7 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
     },
     {
       id: 'Condition',
-      header: 'Condition',
+      header: 'Cond.',
       accessorFn: (row) => row['Condition'],
       filterFn: makeColumnFilterFn('Condition'),
     },
@@ -346,14 +346,14 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
     },
     {
       id: 'MarketPrice',
-      header: 'Market Price',
+      header: 'Market',
       accessorFn: (row) => parseFloat(row['TCG Market Price']) || 0,
       filterFn: makeColumnFilterFn('MarketPrice'),
       cell: (info) => `$${info.getValue().toFixed(2)}`,
     },
     {
       id: 'AvgDailySold',
-      header: 'Avg Daily Sold',
+      header: 'Avg Sold',
       accessorFn: (row) => {
         const v = parseFloat(row['Avg Daily Sold'])
         return Number.isFinite(v) ? v : -1
@@ -366,7 +366,7 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
     },
     {
       id: 'YourPrice',
-      header: 'Your Price',
+      header: 'Price',
       accessorFn: (row) => parseFloat(row['TCG Marketplace Price']) || 0,
       filterFn: makeColumnFilterFn('YourPrice'),
       cell: (info) => {
@@ -418,14 +418,14 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
     },
     {
       id: 'OldPrice',
-      header: 'Old Price',
+      header: 'Old',
       accessorFn: (row) => row._originalPrice || 0,
       filterFn: makeColumnFilterFn('OldPrice'),
       cell: (info) => <span className="price-cell price-old">${info.getValue().toFixed(2)}</span>,
     },
     {
       id: 'PriceDiff',
-      header: '% Diff',
+      header: 'Δ%',
       accessorFn: (row) => {
         const newPrice = parseFloat(row['TCG Marketplace Price']) || 0
         const oldPrice = row._originalPrice || 0
