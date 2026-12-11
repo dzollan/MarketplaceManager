@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import CSVUpload from './components/CSVUpload'
 import InventoryTable from './components/InventoryTable'
 import PipelinePanel from './components/PipelinePanel'
@@ -7,12 +7,17 @@ import { exportCSV } from './utils/csvUtils'
 import { applyPipeline, splitCondition } from './utils/pricingPipeline'
 import './App.css'
 
+const MAX_HISTORY = 50
+
 function App() {
   const [inventory, setInventory] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [baseline, setBaseline] = useState({ type: 'baseline', percent: 105, shippingCost: 0.70 })
   const [rules, setRules] = useState([])
+  const historyRef = useRef({ past: [], future: [] })
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
   const [ignoreZeroQty, setIgnoreZeroQty] = useState(() => {
     try {
       return localStorage.getItem('mm-ignore-zero-qty') !== '0'
@@ -45,6 +50,55 @@ function App() {
     }
   }, [ignoreZeroQty])
 
+  // Keyboard shortcuts for undo/redo
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        handleUndo()
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+        e.preventDefault()
+        handleRedo()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [handleUndo, handleRedo])
+
+  const pushHistory = useCallback((prevInventory) => {
+    if (prevInventory.length === 0) return
+    const { past, future } = historyRef.current
+    past.push(prevInventory)
+    if (past.length > MAX_HISTORY) past.shift()
+    future.length = 0
+    setCanUndo(true)
+    setCanRedo(false)
+  }, [])
+
+  const handleUndo = useCallback(() => {
+    const { past, future } = historyRef.current
+    if (past.length === 0) return
+    setInventory((current) => {
+      future.push(current)
+      const previous = past.pop()
+      setCanUndo(past.length > 0)
+      setCanRedo(true)
+      return previous
+    })
+  }, [])
+
+  const handleRedo = useCallback(() => {
+    const { past, future } = historyRef.current
+    if (future.length === 0) return
+    setInventory((current) => {
+      past.push(current)
+      const next = future.pop()
+      setCanUndo(true)
+      setCanRedo(future.length > 0)
+      return next
+    })
+  }, [])
+
   const handleUpload = useCallback((data) => {
     // By default, completely ignore items with 0 total quantity.
     const rows = ignoreZeroQty
@@ -64,17 +118,24 @@ function App() {
         _uid: `${Date.now()}-${i}`,
       }
     })
-    setInventory(withOriginalPrice)
-  }, [ignoreZeroQty])
+    setInventory((prev) => {
+      pushHistory(prev)
+      return withOriginalPrice
+    })
+  }, [ignoreZeroQty, pushHistory])
 
   const handlePriceEdit = useCallback((uid, newPrice) => {
     const price = Math.round(newPrice * 100) / 100
-    setInventory((prev) =>
-      prev.map((item) =>
-        item._uid === uid ? { ...item, 'TCG Marketplace Price': price.toFixed(2) } : item
+    setInventory((prev) => {
+      const item = prev.find((i) => i._uid === uid)
+      if (item && item['TCG Marketplace Price'] !== price.toFixed(2)) {
+        pushHistory(prev)
+      }
+      return prev.map((i) =>
+        i._uid === uid ? { ...i, 'TCG Marketplace Price': price.toFixed(2) } : i
       )
-    )
-  }, [])
+    })
+  }, [pushHistory])
 
   const runPipeline = useCallback(() => {
     setLoading(true)
@@ -82,13 +143,16 @@ function App() {
     try {
       const steps = [baseline, ...rules]
       const updated = applyPipeline(inventory, steps)
-      setInventory(updated)
+      setInventory((prev) => {
+        pushHistory(prev)
+        return updated
+      })
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [inventory, baseline, rules])
+  }, [inventory, baseline, rules, pushHistory])
 
   const handleExport = () => {
     // Recombine Condition + Edition into the single Condition column
@@ -154,6 +218,27 @@ function App() {
         <main className="main-content">
           {error && <div className="error-banner">{error}</div>}
           {loading && <div className="loading-banner">Processing...</div>}
+
+          {(canUndo || canRedo) && (
+            <div className="undo-redo-bar">
+              <button
+                className="btn btn-sm"
+                onClick={handleUndo}
+                disabled={!canUndo}
+                title="Undo last change (Ctrl+Z)"
+              >
+                ↩ Undo
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={handleRedo}
+                disabled={!canRedo}
+                title="Redo (Ctrl+Y)"
+              >
+                ↪ Redo
+              </button>
+            </div>
+          )}
 
           <InventoryTable inventory={inventory} onPriceEdit={handlePriceEdit} darkMode={darkMode} />
         </main>

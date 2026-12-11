@@ -1681,3 +1681,19 @@ html:has(.app.dark)::-webkit-scrollbar-thumb:hover {
 .app.dark .condition-group-body {
   border-left-color: #3f3f46;
 }
+
+/* Undo/Redo bar */
+.undo-redo-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #f0f4ff;
+  border-radius: 6px;
+  border: 1px solid #d0d8ff;
+}
+
+.app.dark .undo-redo-bar {
+  background: #1e2235;
+  border-color: #2a3050;
+}

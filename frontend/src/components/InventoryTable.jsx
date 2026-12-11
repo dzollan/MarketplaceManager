@@ -151,7 +151,11 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
   }, [colWidths, columnOrder, columnVisibility])
 
   const resetLayout = useCallback(() => {
-    localStorage.removeItem(LAYOUT_KEY)
+    try {
+      localStorage.removeItem(LAYOUT_KEY)
+    } catch {
+      // storage unavailable — layout just won't reset
+    }
     setColWidths({})
     setColumnOrder(null)
     setColumnVisibility({})
