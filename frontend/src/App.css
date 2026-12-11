@@ -1697,3 +1697,77 @@ html:has(.app.dark)::-webkit-scrollbar-thumb:hover {
   background: #1e2235;
   border-color: #2a3050;
 }
+
+/* Price Change Preview */
+.price-preview {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  margin-bottom: 16px;
+}
+
+.price-preview h3 {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  color: #1a1a2e;
+}
+
+.preview-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  padding: 4px 0;
+}
+
+.stat-row.highlight {
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid #eee;
+  font-weight: 600;
+}
+
+.stat-label {
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-value {
+  font-weight: 600;
+  color: #333;
+}
+
+.stat-indicator {
+  font-size: 1rem;
+  font-weight: bold;
+}
+
+.app.dark .price-preview {
+  background: #27272a;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.app.dark .price-preview h3 {
+  color: #e4e4e7;
+}
+
+.app.dark .stat-label {
+  color: #a1a1aa;
+}
+
+.app.dark .stat-value {
+  color: #e4e4e7;
+}
+
+.app.dark .stat-row.highlight {
+  border-top-color: #3f3f46;
+}

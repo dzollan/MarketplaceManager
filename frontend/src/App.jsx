@@ -3,6 +3,7 @@ import CSVUpload from './components/CSVUpload'
 import InventoryTable from './components/InventoryTable'
 import PipelinePanel from './components/PipelinePanel'
 import ConfigManager from './components/ConfigManager'
+import PriceChangePreview from './components/PriceChangePreview'
 import { exportCSV } from './utils/csvUtils'
 import { applyPipeline, splitCondition } from './utils/pricingPipeline'
 import './App.css'
@@ -206,6 +207,7 @@ function App() {
             disabled={loading}
             inventory={inventory}
           />
+          <PriceChangePreview inventory={inventory} />
           <button
             className="btn btn-export"
             onClick={handleExport}
