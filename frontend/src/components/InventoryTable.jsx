@@ -7,6 +7,7 @@ import {
   getFilteredRowModel,
   useReactTable,
 } from '@tanstack/react-table'
+import { abbreviateCondition } from '../utils/pricingPipeline'
 
 const MIN_COL_WIDTH = 50
 const LAYOUT_KEY = 'mm-table-layout-v1'
@@ -329,6 +330,7 @@ export default function InventoryTable({ inventory, onPriceEdit, darkMode }) {
       header: 'Cond.',
       accessorFn: (row) => row['Condition'],
       filterFn: makeColumnFilterFn('Condition'),
+      cell: (info) => abbreviateCondition(info.getValue()),
     },
     {
       id: 'Edition',

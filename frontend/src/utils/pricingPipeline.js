@@ -52,6 +52,43 @@ export const ACTION_TYPES = [
   { id: 'set', label: 'Set price to $' },
 ]
 
+/**
+ * Abbreviate condition names for display.
+ * Maps full condition names to their common abbreviations.
+ */
+export const CONDITION_ABBREVIATIONS = {
+  'Mint': 'M',
+  'Near Mint': 'NM',
+  'Excellent': 'EX',
+  'Good': 'GD',
+  'Light Played': 'LP',
+  'Played': 'P',
+  'Poor': 'PR',
+}
+
+/**
+ * Abbreviate a condition string, preserving edition suffixes.
+ * Examples:
+ *   "Near Mint" -> "NM"
+ *   "Near Mint Holofoil" -> "NM Holofoil"
+ *   "Light Played Foil" -> "LP Foil"
+ */
+export function abbreviateCondition(condition) {
+  if (!condition) return ''
+  const trimmed = condition.trim()
+  
+  // Check if it starts with a known condition
+  for (const [full, abbrev] of Object.entries(CONDITION_ABBREVIATIONS)) {
+    if (trimmed.startsWith(full)) {
+      const remainder = trimmed.slice(full.length).trim()
+      return remainder ? `${abbrev} ${remainder}` : abbrev
+    }
+  }
+  
+  // Return as-is if no match
+  return trimmed
+}
+
 let ruleCounter = 0
 export function makeRule() {
   ruleCounter += 1
